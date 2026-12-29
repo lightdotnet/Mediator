@@ -1,8 +1,9 @@
 <Project>
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
-  <!-- Shared by both NuGet packages. Each project keeps its own Version; keep the two in sync. -->
+  <!-- Shared by both NuGet packages. They are always versioned together. -->
   <PropertyGroup>
+    <Version>1.4.0-preview.1</Version>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Authors>minhvu</Authors>
     <PackageTags>lightframework;dotnet;aspnetcore</PackageTags>

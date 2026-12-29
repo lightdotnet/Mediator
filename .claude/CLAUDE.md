@@ -43,7 +43,7 @@ Publishing to NuGet.org is a manual `workflow_dispatch` GitHub Action (`.github/
 - `tests/Mediator.Tests` — NUnit tests (net10.0), uses a custom `Assert` helper class (`ShouldBe`, `ShouldThrowAsync`, etc. in `Assert.cs`) instead of calling `NUnit.Framework.Assert` directly — follow this convention in new tests. Dispatch/pipeline tests use a hand-rolled `FakeServiceProvider` rather than a mocking library; `ServiceCollectionExtensionsTests.cs` is the exception — it exercises `AddMediatorFromAssemblies`/`AddBehaviors` against a real `ServiceCollection`/`BuildServiceProvider()`, which is necessary since a real container enforces registration rules (e.g. rejecting an open-generic implementation type) that `FakeServiceProvider` doesn't validate.
 - `samples/WebApi` — ASP.NET Core sample demonstrating vertical-slice-style feature folders (`IdFeatures/Add`, `Get`, `Update`, `Delete`, `Events`) with behaviors.
 
-Package metadata shared by both `src` projects lives in `src/Directory.Build.props`. It sets `GeneratePackageOnBuild=True`, so every build also produces a `.nupkg`.
+Package metadata shared by both `src` projects, including `<Version>`, lives in `src/Directory.Build.props`. It sets `GeneratePackageOnBuild=True`, so every build also produces a `.nupkg`.
 
 ## Architecture
 
