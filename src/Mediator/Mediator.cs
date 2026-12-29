@@ -6,25 +6,22 @@ using System.Threading.Tasks;
 
 namespace Light.Mediator
 {
+    /// <summary>Default <see cref="IMediator"/> implementation, resolving handlers and behaviors from an <see cref="IServiceProvider"/>.</summary>
     public class Mediator : IMediator
     {
         private readonly IServiceProvider _serviceProvider;
 
-        private static readonly ConcurrentDictionary<Type, object> _handlerWrappers
-            = new ConcurrentDictionary<Type, object>();
-
-        private static readonly ConcurrentDictionary<Type, object> _behaviorWrappers
-            = new ConcurrentDictionary<Type, object>();
-
         private static readonly ConcurrentDictionary<Type, INotificationHandlerWrapper> _notificationWrappers
             = new ConcurrentDictionary<Type, INotificationHandlerWrapper>();
 
+        /// <summary>Creates a mediator that resolves handlers and behaviors from <paramref name="serviceProvider"/>.</summary>
         public Mediator(IServiceProvider serviceProvider)
         {
             _serviceProvider = serviceProvider
                 ?? throw new ArgumentNullException(nameof(serviceProvider));
         }
 
+        /// <inheritdoc/>
         public Task<TResponse> Send<TResponse>(
             IRequest<TResponse> request,
             CancellationToken cancellationToken = default)
@@ -34,27 +31,17 @@ namespace Light.Mediator
 
             var requestType = request.GetType();
 
-            if (!_handlerWrappers.TryGetValue(requestType, out var cachedHandler))
+            if (!WrapperCache<TResponse>.Wrappers.TryGetValue(requestType, out var wrapper))
             {
-                cachedHandler = _handlerWrappers.GetOrAdd(requestType,
-                    t => CreateWrapper<object>(typeof(HandlerWrapper<,>), t, typeof(TResponse)));
+                wrapper = WrapperCache<TResponse>.Wrappers.GetOrAdd(requestType,
+                    t => CreateWrapper<IRequestHandlerWrapper<TResponse>>(
+                        typeof(RequestHandlerWrapper<,>), t, typeof(TResponse)));
             }
-            var handlerWrapper = (IHandlerWrapper<TResponse>)cachedHandler;
 
-            if (!_behaviorWrappers.TryGetValue(requestType, out var cachedBehavior))
-            {
-                cachedBehavior = _behaviorWrappers.GetOrAdd(requestType,
-                    t => CreateWrapper<object>(typeof(BehaviorWrapper<,>), t, typeof(TResponse)));
-            }
-            var behaviorWrapper = (IBehaviorWrapper<TResponse>)cachedBehavior;
-
-            return behaviorWrapper.ExecutePipeline(
-                request,
-                _serviceProvider,
-                handlerWrapper,
-                cancellationToken);
+            return wrapper.Handle(request, _serviceProvider, cancellationToken);
         }
 
+        /// <inheritdoc/>
         public Task Publish(
             INotification notification,
             CancellationToken cancellationToken = default)
@@ -82,6 +69,14 @@ namespace Light.Mediator
                 throw new InvalidOperationException(
                     $"Failed to create wrapper instance of {closedType.FullName}.");
             return (T)instance;
+        }
+
+        // One cache per TResponse: IRequest<out TResponse> is covariant, so the same request type
+        // can be sent with different response types, and each needs its own wrapper.
+        private static class WrapperCache<TResponse>
+        {
+            public static readonly ConcurrentDictionary<Type, IRequestHandlerWrapper<TResponse>> Wrappers
+                = new ConcurrentDictionary<Type, IRequestHandlerWrapper<TResponse>>();
         }
     }
 }

@@ -30,18 +30,13 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
 app.MapGet("/id/get", (IMediator mediator) =>
 {
     return mediator.Send(new AddNewId.Command());
 })
 .WithName("GetNewId");
 
-app.MapGet("/id/delete", (IMediator mediator) =>
+app.MapDelete("/id/delete", (IMediator mediator) =>
 {
     return mediator.Send(new DeleteByIdCommand(Guid.NewGuid().ToString()));
 })

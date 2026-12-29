@@ -46,7 +46,7 @@ For a closed behavior on a request with a return value, implement `IPipelineBeha
 
 ## 3. To short-circuit the handler
 
-Don't call `next(cancellationToken)` — return a value (or throw) directly. `BehaviorWrapper.ExecutePipeline` has no special-case for this; it's just normal control flow.
+Don't call `next(cancellationToken)` — return a value (or throw) directly. `RequestHandlerWrapper.ExecutePipeline` has no special-case for this; it's just normal control flow.
 
 ## 4. Register — order is significant
 

@@ -65,6 +65,47 @@ public class MultiInterfaceBehavior : IPipelineBehavior<PingRequest, PongRespons
     }
 }
 
+public class VoidOnlyOpenBehavior<TRequest> : IPipelineBehavior<TRequest>
+    where TRequest : IRequest<Unit>
+{
+    public Task<Unit> Handle(TRequest request, RequestHandlerDelegate<Unit> next, CancellationToken ct)
+        => next(ct);
+}
+
+public class SwappedParametersBehavior<TResponse, TRequest> : IPipelineBehavior<TRequest, TResponse>
+    where TRequest : IRequest<TResponse>
+{
+    public Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken ct)
+        => next(ct);
+}
+
+public abstract class AbstractClosedBehavior : IPipelineBehavior<DeleteOrder>
+{
+    public Task<Unit> Handle(DeleteOrder request, RequestHandlerDelegate<Unit> next, CancellationToken ct)
+        => next(ct);
+}
+
+public abstract class AbstractOpenBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+    where TRequest : IRequest<TResponse>
+{
+    public Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken ct)
+        => next(ct);
+}
+
+public record DuplicatedRequest : IRequest<string>;
+
+public class FirstDuplicatedHandler : IRequestHandler<DuplicatedRequest, string>
+{
+    public Task<string> Handle(DuplicatedRequest request, CancellationToken ct)
+        => Task.FromResult(nameof(FirstDuplicatedHandler));
+}
+
+public class SecondDuplicatedHandler : IRequestHandler<DuplicatedRequest, string>
+{
+    public Task<string> Handle(DuplicatedRequest request, CancellationToken ct)
+        => Task.FromResult(nameof(SecondDuplicatedHandler));
+}
+
 [TestFixture]
 public class ServiceCollectionExtensionsTests
 {
@@ -147,6 +188,35 @@ public class ServiceCollectionExtensionsTests
 
         Assert.ShouldThrow<ArgumentException>(
             () => services.AddBehaviors(typeof(NotAPipelineBehavior<,>)));
+    }
+
+    [TestCase(typeof(VoidOnlyOpenBehavior<>))]
+    [TestCase(typeof(SwappedParametersBehavior<,>))]
+    [TestCase(typeof(AbstractClosedBehavior))]
+    [TestCase(typeof(AbstractOpenBehavior<,>))]
+    public void AddBehaviors_TypeTheContainerCannotConstruct_Throws(Type behaviorType)
+    {
+        var services = new ServiceCollection();
+
+        Assert.ShouldThrow<ArgumentException>(() => services.AddBehaviors(behaviorType));
+        Assert.ShouldHaveCount(services, 0);
+    }
+
+    [TestCase(typeof(FirstDuplicatedHandler))]
+    [TestCase(typeof(SecondDuplicatedHandler))]
+    public async Task AddMediatorFromAssemblies_DuplicateRequestHandlers_KeepsFirstRegistered(Type handlerType)
+    {
+        var services = new ServiceCollection();
+        services.AddTransient(typeof(IRequestHandler<DuplicatedRequest, string>), handlerType);
+        services.AddMediatorFromAssemblies(typeof(PingHandler).Assembly);
+
+        var registrations = services
+            .Where(d => d.ServiceType == typeof(IRequestHandler<DuplicatedRequest, string>))
+            .ToList();
+        var mediator = services.BuildServiceProvider().GetRequiredService<IMediator>();
+
+        Assert.ShouldHaveCount(registrations, 1);
+        Assert.ShouldBe(await mediator.Send(new DuplicatedRequest()), handlerType.Name);
     }
 
     [Test]

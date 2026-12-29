@@ -26,7 +26,7 @@ Parse the Cobertura XML directly (it's small — line-rate/branch-rate per `<cla
 ## 3. Report gaps meaningfully, not just percentages
 
 A raw "87% line coverage" number is low-value on its own. Instead:
-- Name the specific uncovered lines/branches by file:line (e.g. "`BehaviorWrapper.ExecutePipeline`'s exception path when a behavior throws before calling `next` is untested").
+- Name the specific uncovered lines/branches by file:line (e.g. "`RequestHandlerWrapper.ExecutePipeline`'s exception path when a behavior throws before calling `next` is untested").
 - Cross-reference against the architecture in CLAUDE.md — the wrapper-caching fast path, the `AggregateException` fan-out logic in `NotificationHandlerWrapper`, and `VoidRequestHandlerAdapter`'s synchronous short-circuit are the highest-value paths to have covered given this library's hot-path/correctness sensitivity; flag gaps there ahead of gaps in rarely-hit branches.
 - Don't chase 100%. A defensive `throw new ArgumentNullException` on a parameter the public API already makes non-null via non-nullable reference types is a reasonable line to leave uncovered — say so rather than treating every red line as an action item.
 

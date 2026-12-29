@@ -21,6 +21,9 @@ jobs:
         dotnet restore src/Mediator.Contracts/Mediator.Contracts.csproj
         dotnet restore src/Mediator/Mediator.csproj
 
+    - name: Test
+      run: dotnet test tests/Mediator.Tests/Mediator.Tests.csproj --configuration Release
+
     - name: Build
       run: |
         dotnet build src/Mediator.Contracts/Mediator.Contracts.csproj --configuration Release --no-restore

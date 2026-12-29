@@ -24,6 +24,25 @@ public class AnotherHandler : IRequestHandler<AnotherRequest, int>
         => Task.FromResult(request.Value * 2);
 }
 
+// Each cache test needs its own request type: Mediator's wrapper caches are static and live for the whole test run.
+public record WidenedRequest(string Data) : IRequest<string>;
+public class WidenedRequestHandler : IRequestHandler<WidenedRequest, string>
+{
+    public Task<string> Handle(WidenedRequest request, CancellationToken ct)
+        => Task.FromResult(request.Data);
+}
+
+public record DualResponseRequest : IRequest<int>, IRequest<string>;
+public class DualResponseHandler
+    : IRequestHandler<DualResponseRequest, int>, IRequestHandler<DualResponseRequest, string>
+{
+    Task<int> IRequestHandler<DualResponseRequest, int>.Handle(DualResponseRequest request, CancellationToken ct)
+        => Task.FromResult(1);
+
+    Task<string> IRequestHandler<DualResponseRequest, string>.Handle(DualResponseRequest request, CancellationToken ct)
+        => Task.FromResult("one");
+}
+
 [TestFixture]
 public class MediatorEdgeCaseTests
 {
@@ -99,5 +118,35 @@ public class MediatorEdgeCaseTests
         var mediator = new MediatorClass(provider);
         var result = await mediator.Send(new NullableRequest("test"));
         Assert.ShouldBeNull(result);
+    }
+
+    [Test]
+    public async Task Send_AfterFailedSendWithWidenedResponseType_ShouldStillSucceed()
+    {
+        var provider = new FakeServiceProvider()
+            .Register<IRequestHandler<WidenedRequest, string>>(new WidenedRequestHandler());
+        var mediator = new MediatorClass(provider);
+        IRequest<object> widened = new WidenedRequest("test");
+
+        Assert.ShouldThrowAsync<InvalidOperationException>(() => mediator.Send(widened));
+        var result = await mediator.Send(new WidenedRequest("test"));
+
+        Assert.ShouldBe(result, "test");
+    }
+
+    [Test]
+    public async Task Send_RequestWithTwoResponseTypes_ShouldDispatchBoth()
+    {
+        var handler = new DualResponseHandler();
+        var provider = new FakeServiceProvider()
+            .Register<IRequestHandler<DualResponseRequest, int>>(handler)
+            .Register<IRequestHandler<DualResponseRequest, string>>(handler);
+        var mediator = new MediatorClass(provider);
+
+        var number = await mediator.Send<int>(new DualResponseRequest());
+        var text = await mediator.Send<string>(new DualResponseRequest());
+
+        Assert.ShouldBe(number, 1);
+        Assert.ShouldBe(text, "one");
     }
 }

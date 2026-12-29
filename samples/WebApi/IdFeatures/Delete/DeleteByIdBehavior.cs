@@ -11,8 +11,6 @@ public class DeleteByIdBehavior(
     {
         logger.LogWarning("DeleteByIdBehavior: Deleting entity with Id: {Id}", request.Id);
 
-        return Unit.Task;
-
-        //return next(cancellationToken);
+        return next(cancellationToken);
     }
 }

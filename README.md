@@ -11,8 +11,8 @@ A lightweight, high-performance mediator library for .NET — implementing the M
 - **Clean void commands** — `Task Handle()`, no `Unit` boilerplate needed
 - **Pipeline behaviors** — Middleware-style `IPipelineBehavior<TRequest, TResponse>` for cross-cutting concerns
 - **Notification publishing** — Fan-out to multiple `INotificationHandler<T>` with error resilience
-- **Zero dependencies** on contracts — `Light.Mediator.Contracts` has no external dependencies
-- **High performance** — Cached wrapper resolution via `ConcurrentDictionary`, zero-alloc fast-path
+- **Zero dependencies** on contracts — `Lightsoft.Mediator.Contracts` has no external dependencies
+- **High performance** — Cached wrapper resolution via `ConcurrentDictionary`, low-allocation fast path when no behaviors are registered
 - **Safe DI registration** — Assembly scanning with duplicate protection and safe type loading
 - **Targets `netstandard2.1`**
 
@@ -83,7 +83,7 @@ public class OrdersController : ControllerBase
 
 ## 📖 Core Concepts
 
-### Contracts (`Light.Mediator.Contracts`)
+### Contracts (`Lightsoft.Mediator.Contracts`)
 
 | Interface | Purpose | Returns |
 |---|---|---|
@@ -171,6 +171,8 @@ public class DeleteAuditBehavior : IPipelineBehavior<DeleteOrder>
 }
 ```
 
+> The `IPipelineBehavior<TRequest>` shorthand is for closed behaviors only. An open generic behavior must implement `IPipelineBehavior<TRequest, TResponse>` with both type parameters; `AddBehaviors` rejects anything else.
+
 Register behaviors — they execute in registration order (first registered = outermost):
 
 ```csharp
@@ -204,6 +206,8 @@ builder.Services.AddMediatorFromAssemblies(
 - `IRequestHandler<>` (void) — registers handler + `VoidRequestHandlerAdapter` bridge
 - `INotificationHandler<>` implementations — `AddTransient` with duplicate protection
 
+**One handler per request:** if several handlers exist for the same request, the first one registered is used and the others are silently ignored (same as MediatR). Don't rely on scan order to pick one — to override a scanned handler, register yours *before* calling `AddMediatorFromAssemblies`.
+
 ### Behavior Registration
 
 ```csharp
@@ -220,7 +224,7 @@ Re-registering the exact same behavior type (same service interface + implementa
 ### Notification Error Resilience
 
 - Non-cancellation exceptions are **collected** and thrown as `AggregateException`
-- `OperationCanceledException` / `TaskCanceledException` **propagate immediately**
+- `OperationCanceledException` / `TaskCanceledException` **stop the loop immediately** (later handlers don't run) and propagate as-is — unless an earlier handler had already failed, in which case the cancellation is included in the `AggregateException` with those failures
 
 ### Request Error Handling
 
@@ -241,9 +245,8 @@ Mediator/                    ← Core + DI, depends on Contracts
 ├── Adapters/                       Internal DI-constructed bridges
 │   └── VoidRequestHandlerAdapter.cs  Task→Task<Unit> bridge
 ├── Wrappers/                       Internal handler/behavior wrappers
-│   ├── BehaviorWrapper.cs
-│   ├── HandlerWrapper.cs
-│   └── NotificationHandlerWrapper.cs
+│   ├── NotificationHandlerWrapper.cs
+│   └── RequestHandlerWrapper.cs
 ├── ICommandHandler.cs              ICommandHandler<T,R>, ICommandHandler<T>
 ├── IMediator.cs                    IMediator : ISender, IPublisher
 ├── INotificationHandler.cs         INotificationHandler<T>
@@ -260,7 +263,7 @@ Mediator/                    ← Core + DI, depends on Contracts
 ### Why two packages?
 
 - **Contracts** — Reference only this in shared/domain projects. Zero dependencies, minimal surface.
-- **Mediator** — Reference this in your composition root / startup project. Brings in `Microsoft.Extensions.DependencyInjection`.
+- **Mediator** — Reference this in your composition root / startup project. Brings in `Microsoft.Extensions.DependencyInjection.Abstractions`.
 
 ## 📄 License
 

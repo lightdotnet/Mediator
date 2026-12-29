@@ -5,7 +5,7 @@ Accept: application/json
 
 ###
 
-GET {{WebApi_HostAddress}}/id/delete
+DELETE {{WebApi_HostAddress}}/id/delete
 Accept: application/json
 
 ###

@@ -8,8 +8,14 @@ using System.Reflection;
 
 namespace Light.Mediator
 {
+    /// <summary>Registers the mediator, its handlers and its pipeline behaviors.</summary>
     public static class ServiceCollectionExtensions
     {
+        /// <summary>Registers the mediator and every request and notification handler found in <paramref name="assemblies"/>.</summary>
+        /// <remarks>
+        /// Each request has a single handler. If several are found, the first one registered is used and the others are
+        /// ignored, so a handler registered before this call takes precedence over the scanned ones.
+        /// </remarks>
         public static IServiceCollection AddMediatorFromAssemblies(
             this IServiceCollection services,
             params Assembly[] assemblies)
@@ -70,6 +76,8 @@ namespace Light.Mediator
             return services;
         }
 
+        /// <summary>Registers pipeline behaviors in execution order: the first one is the outermost.</summary>
+        /// <exception cref="ArgumentException">A type is abstract, does not implement <see cref="IPipelineBehavior{TRequest, TResponse}"/>, or is an open generic whose type parameters are not exactly that interface's.</exception>
         public static IServiceCollection AddBehaviors(
             this IServiceCollection services,
             params Type[] behaviorTypes)
@@ -88,16 +96,31 @@ namespace Light.Mediator
                     throw new ArgumentNullException(
                         nameof(behaviorTypes), "Behavior type cannot be null.");
 
+                var pipelineInterfaces = behaviorType
+                    .GetInterfaces()
+                    .Where(i => i.IsGenericType &&
+                        i.GetGenericTypeDefinition() == typeof(IPipelineBehavior<,>))
+                    .ToArray();
+
+                if (pipelineInterfaces.Length == 0)
+                    throw new ArgumentException(
+                        $"{behaviorType.Name} does not implement IPipelineBehavior<,>.");
+
+                if (behaviorType.IsAbstract)
+                    throw new ArgumentException(
+                        $"{behaviorType.Name} is abstract and cannot be registered as a pipeline behavior.");
+
                 if (behaviorType.IsGenericTypeDefinition)
                 {
-                    var implementsPipelineBehavior = behaviorType
-                        .GetInterfaces()
-                        .Any(i => i.IsGenericType
-                               && i.GetGenericTypeDefinition() == typeof(IPipelineBehavior<,>));
+                    // The container closes the behavior with the service type's own arguments, so its
+                    // type parameters must line up one-to-one with <TRequest, TResponse>.
+                    var typeParameters = behaviorType.GetGenericArguments();
 
-                    if (!implementsPipelineBehavior)
+                    if (!pipelineInterfaces.Any(i => i.GetGenericArguments().SequenceEqual(typeParameters)))
                         throw new ArgumentException(
-                            $"{behaviorType.Name} does not implement IPipelineBehavior<,>.");
+                            $"{behaviorType.Name} must declare exactly two type parameters, <TRequest, TResponse>, " +
+                            "in the same order as IPipelineBehavior<TRequest, TResponse> to be registered as an open " +
+                            "generic. Otherwise, register a closed type for each request instead.");
 
                     if (registered.Add((typeof(IPipelineBehavior<,>), behaviorType)))
                     {
@@ -109,17 +132,7 @@ namespace Light.Mediator
                 }
                 else
                 {
-                    var closedInterfaces = behaviorType
-                        .GetInterfaces()
-                        .Where(i => i.IsGenericType &&
-                            i.GetGenericTypeDefinition() == typeof(IPipelineBehavior<,>))
-                        .ToArray();
-
-                    if (closedInterfaces.Length == 0)
-                        throw new ArgumentException(
-                            $"{behaviorType.Name} does not implement IPipelineBehavior<,>.");
-
-                    foreach (var closedInterface in closedInterfaces)
+                    foreach (var closedInterface in pipelineInterfaces)
                     {
                         if (registered.Add((closedInterface, behaviorType)))
                         {

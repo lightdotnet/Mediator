@@ -1,8 +1,6 @@
   <Project>
 	<ItemGroup>
-		<PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.*" PrivateAssets="All" />
-	</ItemGroup>
-	<ItemGroup>
 		<None Include="..\..\icon.png" Pack="true" Visible="false" PackagePath="\" />
+		<None Include="..\..\README.md" Pack="true" Visible="false" PackagePath="\" />
 	</ItemGroup>
   </Project>

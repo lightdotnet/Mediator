@@ -9,7 +9,7 @@ internal class DeleteByIdCommandHandler(
 {
     public async Task Handle(DeleteByIdCommand request, CancellationToken cancellationToken)
     {
-        logger.LogError("Deleting ID: {id}", request.Id);
+        logger.LogInformation("Deleting ID: {id}", request.Id);
 
         //await Task.Yield(); // Simulate some async work
 
