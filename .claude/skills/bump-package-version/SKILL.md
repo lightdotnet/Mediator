@@ -15,5 +15,5 @@ Both packages share one `<Version>` element, in `src/Directory.Build.props`.
    ```
    dotnet build
    ```
-4. Do **not** run `dotnet nuget push` or trigger the publish workflow yourself. Actual publishing to NuGet.org is a manual `workflow_dispatch` run of `.github/workflows/publish-mediator-to-nuget.yml`, gated behind a repo secret (`NUGET_API_KEY`) — that's the user's call to trigger from GitHub Actions, not something to automate here.
+4. Do **not** run `dotnet nuget push` or trigger the publish workflow yourself. Actual publishing to NuGet.org is a manual `workflow_dispatch` run of `.github/workflows/publish-to-nuget.yml`, authenticated through NuGet.org Trusted Publishing (OIDC, with the `NUGET_USER` repo secret) — that's the user's call to trigger from GitHub Actions, not something to automate here.
 5. Stop after updating the version and confirming the build; committing/tagging/pushing is a separate explicit step the user should confirm, not something to chain automatically after a version bump.

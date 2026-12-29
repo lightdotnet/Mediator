@@ -34,7 +34,7 @@ Run the sample API:
 dotnet run --project samples/WebApi/WebApi.csproj
 ```
 
-Publishing to NuGet.org is a manual `workflow_dispatch` GitHub Action (`.github/workflows/publish-mediator-to-nuget.yml`), not run locally — never invoke `dotnet nuget push` yourself.
+Publishing to NuGet.org is a manual `workflow_dispatch` GitHub Action (`.github/workflows/publish-to-nuget.yml`, authenticated through NuGet.org Trusted Publishing), not run locally — never invoke `dotnet nuget push` yourself.
 
 ## Project layout
 
