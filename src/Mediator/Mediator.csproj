@@ -7,11 +7,13 @@
 	<Description>Package containing Mediator implements.</Description>
 	<Summary>Package containing Mediator implements.</Summary>
 	<PackageReleaseNotes>
-1.3.0:
-- AddBehaviors now validates that an open-generic behavior type implements IPipelineBehavior&lt;,&gt; before registering, instead of failing later with a confusing MakeGenericType exception during DI resolution.
-- AddMediatorFromAssemblies now throws ArgumentNullException for a null element in the assemblies array, instead of an unfriendly NullReferenceException.
-- Publish no longer silently drops an earlier notification handler's failure when a later handler is cancelled (OperationCanceledException/TaskCanceledException) mid-loop; buffered failures and the cancellation are now combined into a single AggregateException. Cancellation with no prior failures still propagates unchanged.
-- Send() no longer allocates a closure/delegate when no pipeline behaviors are registered, matching the documented zero-alloc fast path.
+1.4.0-preview.1:
+- Fixed: sending a request through a widened response type (e.g. IRequest&lt;object&gt;) no longer breaks every later Send of that request type until restart. A request implementing IRequest&lt;T&gt; for several response types can now be sent with each of them.
+- AddBehaviors now throws ArgumentException for abstract types, and for open generics whose type parameters are not exactly &lt;TRequest, TResponse&gt;. These previously failed later, inside the DI container.
+- Send() does one cache lookup instead of two and allocates less.
+- Lightsoft.Mediator.Contracts now has nullable annotations. Projects with nullable enabled may see new compiler warnings.
+- Microsoft.Extensions.DependencyInjection.Abstractions minimum version is now fixed at 10.0.0.
+- Both packages now include XML documentation and a README.
 	</PackageReleaseNotes>
   </PropertyGroup>
 
